@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("RecursiveRingFusion")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+6180a9bd9cd7f0089f8d59e00b2fad8c91b383a4")]
 [assembly: System.Reflection.AssemblyProductAttribute("RecursiveRingFusion")]
 [assembly: System.Reflection.AssemblyTitleAttribute("RecursiveRingFusion")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
