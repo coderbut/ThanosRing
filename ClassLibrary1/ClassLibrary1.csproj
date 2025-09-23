@@ -1,0 +1,18 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <AssemblyName>RecursiveRingFusion</AssemblyName>
+        <RootNamespace>RecursiveRingFusion</RootNamespace>
+        <Version>1.0.0</Version>
+        <TargetFramework>net6.0</TargetFramework> <EnableHarmony>true</EnableHarmony>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Pathoschild.Stardew.ModBuildConfig" Version="4.1.1" />
+    </ItemGroup>
+
+    <PropertyGroup>
+        <GamePath>$(GameDir)</GamePath>
+    </PropertyGroup>
+
+</Project>
