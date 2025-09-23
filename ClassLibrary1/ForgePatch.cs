@@ -262,13 +262,11 @@ namespace RecursiveRingFusion
 
                     var distinct = all.GroupBy(r => r.ParentSheetIndex).Select(g => g.First()).ToList();
 
-                    monitor?.Log($"IsValidCraft check: total={all.Count}, distinct={distinct.Count}, limit={MAX_RINGS_IN_ONE}", LogLevel.Debug);
 
                     if (all.Count > MAX_RINGS_IN_ONE)
                     {
                         __result = false;
                         // Game1.showRedMessage(Game1.content.LoadString("已达合成上限"));
-                        monitor?.Log($"BLOCK craft: Total rings {all.Count} > {MAX_RINGS_IN_ONE}", LogLevel.Warn);
                     }
                     else
                     {
