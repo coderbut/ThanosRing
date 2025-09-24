@@ -1,0 +1,8 @@
+C:\Users\Administrator\Desktop\code\Thanos Ring\ThanosRing\bin\Release\net6.0\ThanosRing.deps.json
+C:\Users\Administrator\Desktop\code\Thanos Ring\ThanosRing\bin\Release\net6.0\ThanosRing.dll
+C:\Users\Administrator\Desktop\code\Thanos Ring\ThanosRing\obj\Release\net6.0\ThanosRing.csproj.AssemblyReference.cache
+C:\Users\Administrator\Desktop\code\Thanos Ring\ThanosRing\obj\Release\net6.0\ThanosRing.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\Administrator\Desktop\code\Thanos Ring\ThanosRing\obj\Release\net6.0\ThanosRing.AssemblyInfoInputs.cache
+C:\Users\Administrator\Desktop\code\Thanos Ring\ThanosRing\obj\Release\net6.0\ThanosRing.AssemblyInfo.cs
+C:\Users\Administrator\Desktop\code\Thanos Ring\ThanosRing\obj\Release\net6.0\ThanosRing.csproj.CoreCompileInputs.cache
+C:\Users\Administrator\Desktop\code\Thanos Ring\ThanosRing\obj\Release\net6.0\ThanosRing.dll
