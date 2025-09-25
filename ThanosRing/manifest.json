@@ -6,5 +6,5 @@
   "UniqueID": "Mancang.ThanosRing",
   "EntryDll": "ThanosRing.dll",
   "MinimumApiVersion": "3.18.0",
-  "UpdateKeys": []
+  "UpdateKeys": [ "Nexus:37839" ]
 }

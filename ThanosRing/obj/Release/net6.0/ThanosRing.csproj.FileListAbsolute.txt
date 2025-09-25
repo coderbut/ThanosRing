@@ -6,3 +6,4 @@ C:\Users\Administrator\Desktop\code\Thanos Ring\ThanosRing\obj\Release\net6.0\Th
 C:\Users\Administrator\Desktop\code\Thanos Ring\ThanosRing\obj\Release\net6.0\ThanosRing.AssemblyInfo.cs
 C:\Users\Administrator\Desktop\code\Thanos Ring\ThanosRing\obj\Release\net6.0\ThanosRing.csproj.CoreCompileInputs.cache
 C:\Users\Administrator\Desktop\code\Thanos Ring\ThanosRing\obj\Release\net6.0\ThanosRing.dll
+C:\Users\Administrator\Desktop\code\Thanos Ring\ThanosRing\obj\Release\net6.0\ThanosRing.sourcelink.json
