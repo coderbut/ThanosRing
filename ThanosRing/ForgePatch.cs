@@ -19,6 +19,7 @@ using System.Collections.Generic;
 using System.Linq;
 // 引入基础系统类型
 using System;
+using Microsoft.Xna.Framework.Input;
 
 // 定义递归戒指融合模组的命名空间
 namespace RecursiveRingFusion
@@ -82,24 +83,7 @@ namespace RecursiveRingFusion
                     var allComponents = helper.Reflection.GetField<List<ClickableComponent>>(__instance, "allClickableComponents").GetValue();
                 } catch (Exception ex) { monitor?.Log($"IsValidCraft_Postfix error: {ex.Message}", LogLevel.Error); } // 捕获并记录获取组件时的异常
 
-                // 先处理自定义“拆解”按钮点击
-                if (!s_unforgeButtonArea.IsEmpty && s_unforgeButtonArea.Contains(x, y))
-                {
-                    var leftItemForUnforge = helper!.Reflection.GetField<ClickableTextureComponent>(__instance, "leftIngredientSpot").GetValue()?.item;
-                    var rightItemForUnforge = helper!.Reflection.GetField<ClickableTextureComponent>(__instance, "rightIngredientSpot").GetValue()?.item;
-
-                    if (leftItemForUnforge is CombinedRing unforgeCombined && rightItemForUnforge == null)
-                    {
-                        monitor!.Log("点击自定义拆解按钮，执行拆解", LogLevel.Info);
-                        // 直接执行拆解，并阻止原方法，确保背包添加成功
-                        return HandleRingDisassembly(__instance, unforgeCombined, helper!.Reflection, monitor!);
-                    }
-                    else
-                    {
-                        Game1.showRedMessage("左槽需为组合戒指且右槽为空，才能拆解");
-                        return false; // 消耗点击，避免误触其他按钮
-                    }
-                }
+                
 
                 // 根据观察到的点击坐标，合成按钮大概在 (430-600, 270-290) 区域
                 // 让我们检测这个区域的点击
@@ -118,14 +102,13 @@ namespace RecursiveRingFusion
                 var rightItem = helper!.Reflection.GetField<ClickableTextureComponent>(__instance, "rightIngredientSpot").GetValue()?.item;
 
                 // 添加调试信息
-                monitor!.Log($"点击坐标: ({x}, {y})", LogLevel.Info);
-                monitor!.Log($"左侧物品: {leftItem?.Name ?? "空"} (类型: {leftItem?.GetType().Name ?? "无"})", LogLevel.Info);
-                monitor!.Log($"右侧物品: {rightItem?.Name ?? "空"} (类型: {rightItem?.GetType().Name ?? "无"})", LogLevel.Info);
+
+
 
                 // 检查是否是拆解操作（只有左侧有组合戒指，右侧为空）
                 if (leftItem is CombinedRing combinedRing && rightItem == null)
                 {
-                    monitor!.Log("检测到拆解操作，立即执行拆解", LogLevel.Info);
+
                     // 直接执行拆解并阻止原方法
                     return HandleRingDisassembly(__instance, combinedRing, helper!.Reflection, monitor!);
                 }
@@ -198,10 +181,10 @@ namespace RecursiveRingFusion
 
                 return true;
             }
-            catch (System.Exception ex)
+            catch (System.Exception)
             {
                 // 捕获并记录任何异常，防止模组崩溃影响游戏
-                monitor.Log($"Recursive Ring Fusion CRASHED: {ex.Message}\n{ex.StackTrace}", LogLevel.Error);
+
                 return true;
             }
         }
@@ -213,67 +196,90 @@ namespace RecursiveRingFusion
         {
             try
             {
-                // 目标尺寸
-                int btnWidth = 96;
-                int btnHeight = 48;
+                // 顶部空白区域居中显示提示文本
+                int padding = 16;
+                int maxWidth = 360;
+                int x = __instance.xPositionOnScreen + (__instance.width - maxWidth) / 2;
+                int y = __instance.yPositionOnScreen + padding;
 
-                // 优先根据右材料槽定位：放在右槽右侧，垂直居中
-                Rectangle area = Rectangle.Empty;
-                try
-                {
-                    var helper = ModEntry.ModHelper;
-                    var rightSpot = helper.Reflection.GetField<ClickableTextureComponent>(__instance, "rightIngredientSpot").GetValue();
-                    if (rightSpot != null)
-                    {
-                        var R = rightSpot.bounds;
-                        int padding = 64;
-                        int x = R.Right + padding;
+                // 提示文本
+                string hint = "将组合戒指放入左侧，按C键拆解";
 
-                        // 约束在菜单右侧内边距内
-                        int maxX = __instance.xPositionOnScreen + __instance.width - btnWidth - 16;
-                        x = Math.Min(x, maxX);
+                // 绘制一个浅色背景框以提升可读性（可选）
+                var textSize = Game1.dialogueFont.MeasureString(hint);
+                int boxW = Math.Min(maxWidth, (int)textSize.X + 24);
+                int boxH = (int)textSize.Y + 20;
 
-                        int y = R.Y + (R.Height - btnHeight) / 2;
-                        area = new Rectangle(x, y, btnWidth, btnHeight);
-                    }
-                }
-                catch { /* 忽略，走回退方案 */ }
-
-                // 回退方案：固定在锻造菜单右侧内边距位置（不进入背包区域）
-                if (area.IsEmpty)
-                {
-                    int x = __instance.xPositionOnScreen + __instance.width - btnWidth - 32;
-                    int y = __instance.yPositionOnScreen + __instance.height / 2 - btnHeight / 2;
-                    area = new Rectangle(x, y, btnWidth, btnHeight);
-                }
-
-                s_unforgeButtonArea = area;
-
-                // 绘制按钮
                 IClickableMenu.drawTextureBox(
                     b,
                     Game1.menuTexture,
                     new Rectangle(0, 256, 60, 60),
-                    area.X,
-                    area.Y,
-                    area.Width,
-                    area.Height,
-                    Color.White,
+                    x,
+                    y,
+                    boxW,
+                    boxH,
+                    Color.White * 0.85f,
                     1f,
                     drawShadow: false
                 );
 
-                string label = "拆解";
-                var textSize = Game1.dialogueFont.MeasureString(label);
+                // 文本位置
                 var textPos = new Vector2(
-                    area.X + (area.Width - textSize.X) / 2f,
-                    area.Y + (area.Height - textSize.Y) / 2f + 2f
+                    x + (boxW - textSize.X) / 2f,
+                    y + (boxH - textSize.Y) / 2f + 2f
                 );
 
-                // 使用较浅且可读的颜色，并保留阴影提升对比度
-                Utility.drawTextWithShadow(b, label, Game1.dialogueFont, textPos, Color.LightYellow);
+                Utility.drawTextWithShadow(b, hint, Game1.dialogueFont, textPos, Color.LightYellow);
+
+                // 不再绘制按钮，也不响应点击
+                s_unforgeButtonArea = Rectangle.Empty;
             }
-            catch { /* 安全失败，不影响游戏 */ }
+            catch
+            {
+                s_unforgeButtonArea = Rectangle.Empty;
+            }
+        }
+
+        // 键盘输入：按 C 键触发拆解
+        [HarmonyPatch(typeof(ForgeMenu), "receiveKeyPress")]
+        [HarmonyPrefix]
+        public static bool ReceiveKeyPress_Prefix(ForgeMenu __instance, Keys key)
+        {
+            var helper = ModEntry.ModHelper;
+            if (helper is null) return true;
+            try
+            {
+                if (key == Keys.C)
+                {
+                    var leftSpot = helper.Reflection.GetField<ClickableTextureComponent>(__instance, "leftIngredientSpot").GetValue();
+                    var rightSpot = helper.Reflection.GetField<ClickableTextureComponent>(__instance, "rightIngredientSpot").GetValue();
+
+                    var leftItem = leftSpot?.item;
+                    var rightItem = rightSpot?.item;
+
+                    if (leftItem is CombinedRing combined && rightItem == null)
+                    {
+                        // 标记拆解，并直接调用 CraftItem(forReal: true)
+                        shouldDisassemble = true;
+
+                        var craftMethod = helper.Reflection.GetMethod(__instance, "CraftItem");
+                        craftMethod.Invoke(leftItem, rightItem, true);
+
+                        return false; // 拦截原输入处理
+                    }
+                    else
+                    {
+                        Game1.showRedMessage("左槽需为组合戒指且右槽为空，才能拆解");
+                        return false; // 消耗按键事件
+                    }
+                }
+            }
+            catch
+            {
+                // 失败时不影响原流程
+            }
+
+            return true;
         }
 
         // 我们依然需要这个补丁来让UI允许我们自由放置戒指
@@ -337,10 +343,10 @@ namespace RecursiveRingFusion
                         __result = true;
                     }
                 }
-                catch (Exception ex)
+                catch (Exception)
                 {
                     // 出错时保守：不阻止，但记录日志
-                    monitor?.Log($"IsValidCraft_Postfix error: {ex.Message}", LogLevel.Error);
+
                 }
             }
         }
@@ -363,10 +369,17 @@ namespace RecursiveRingFusion
                 // 只有在明确标记为拆解操作时才执行拆解
                 if (left_item is CombinedRing combinedRing && right_item == null && forReal && shouldDisassemble)
                 {
-                    monitor.Log("在CraftItem中执行拆解操作", LogLevel.Info);
+
                     
                     // 重置拆解标记
                     shouldDisassemble = false;
+                    
+                    // 清空左侧槽位，避免重复拆解
+                    var leftSpot = helper.Reflection.GetField<ClickableTextureComponent>(__instance, "leftIngredientSpot").GetValue();
+                    if (leftSpot != null)
+                    {
+                        leftSpot.item = null;
+                    }
                     
                     // 获取组合戒指中的所有基础戒指
                     var subRings = helper.Reflection.GetField<Netcode.NetList<Ring, Netcode.NetRef<Ring>>>(combinedRing, "combinedRings").GetValue();
@@ -377,7 +390,7 @@ namespace RecursiveRingFusion
                         return false;
                     }
 
-                    monitor.Log($"组合戒指包含 {subRings.Count} 个基础戒指", LogLevel.Info);
+
 
                     // 创建基础戒指的副本列表
                     var baseRings = new List<Ring>();
@@ -385,7 +398,14 @@ namespace RecursiveRingFusion
                     {
                         var newRing = (Ring)ring.getOne();
                         baseRings.Add(newRing);
-                        monitor.Log($"提取戒指: {newRing.Name} (ID: {newRing.ParentSheetIndex})", LogLevel.Info);
+
+                    }
+
+                    // 将第一个戒指放回左侧槽位，提升可用性
+                    if (baseRings.Count > 0 && leftSpot != null)
+                    {
+                        leftSpot.item = baseRings[0];
+                        baseRings.RemoveAt(0);
                     }
 
                     // 将戒指添加到玩家背包
@@ -403,14 +423,14 @@ namespace RecursiveRingFusion
                                 {
                                     Game1.player.Items[i] = ring;
                                     addedToInventory = true;
-                                    monitor.Log($"直接分配戒指: {ring.Name} 到位置 {i}", LogLevel.Info);
+
                                     break;
                                 }
                             }
                         }
                         else
                         {
-                            monitor.Log($"标准方法添加戒指: {ring.Name}", LogLevel.Info);
+
                         }
                         
                         if (addedToInventory)
@@ -419,7 +439,7 @@ namespace RecursiveRingFusion
                         }
                         else
                         {
-                            monitor.Log($"背包已满，戒指掉落到地面: {ring.Name}", LogLevel.Info);
+
                             Game1.createItemDebris(ring, Game1.player.getStandingPosition(), Game1.player.FacingDirection, Game1.player.currentLocation);
                             addedCount++;
                         }
@@ -434,12 +454,117 @@ namespace RecursiveRingFusion
                     return false; // 阻止原始方法执行
                 }
             }
-            catch (Exception ex)
+            catch (Exception)
             {
-                monitor.Log($"CraftItem拆解操作失败: {ex.Message}", LogLevel.Error);
+
             }
 
             return true; // 允许正常的合成操作
+        }
+
+        // 在锻造结果生成后重命名合成戒指
+        [HarmonyPatch(typeof(ForgeMenu), "CraftItem")]
+        [HarmonyPostfix]
+        public static void CraftItem_Postfix(ForgeMenu __instance, Item left_item, Item right_item, bool forReal, ref Item __result)
+        {
+            var helper = ModEntry.ModHelper;
+            var monitor = ModEntry.ModMonitor;
+            if (helper is null || __result is not CombinedRing resultRing) return;
+
+            try
+            {
+                // 递归获取所有基础戒指
+                List<Ring> GetAllBaseRings(Ring ring)
+                {
+                    var list = new List<Ring>();
+                    if (ring is CombinedRing cr)
+                    {
+                        var subs = helper.Reflection.GetField<Netcode.NetList<Ring, Netcode.NetRef<Ring>>>(cr, "combinedRings").GetValue();
+                        if (subs != null)
+                        {
+                            foreach (var r in subs)
+                                list.AddRange(GetAllBaseRings(r));
+                        }
+                    }
+                    else
+                    {
+                        list.Add(ring);
+                    }
+                    return list;
+                }
+
+                var baseRings = GetAllBaseRings(resultRing);
+                var names = baseRings
+                    .Select(r => string.IsNullOrWhiteSpace(r.DisplayName) ? r.Name : r.DisplayName)
+                    .Where(n => !string.IsNullOrWhiteSpace(n))
+                    .Distinct()
+                    .ToList();
+
+                string newName;
+                if (names.Count <= 3)
+                    newName = $"融合戒指({string.Join(" + ", names)})";
+                else
+                    newName = $"融合戒指({names[0]} 等{names.Count}种)";
+
+                // 同步到modData，供显示名 getter 使用
+                try { resultRing.modData["RecursiveRingFusion.CustomName"] = newName; } catch {}
+
+                bool renamed = false;
+
+                // 优先：尝试设置 NetString displayName
+                try
+                {
+                    var netDisplayName = helper.Reflection.GetField<Netcode.NetString>(resultRing, "displayName").GetValue();
+                    if (!(netDisplayName is null))
+                    {
+                        netDisplayName.Value = newName;
+                        renamed = true;
+                    }
+                }
+                catch { /* 忽略，进入回退 */ }
+
+                // 回退：尝试设置 name 字段
+                if (!renamed)
+                {
+                    try
+                    {
+                        var nameField = helper.Reflection.GetField<string>(resultRing, "name");
+                        nameField.SetValue(newName);
+                        renamed = true;
+                    }
+                    catch { /* 两种方式都失败则保持原名 */ }
+                }
+
+                if (renamed)
+                {
+                    // 保留成功重命名但不打印日志
+                }
+            }
+            catch (Exception)
+            {
+
+            }
+        }
+
+        // Ring.DisplayName 后缀补丁：若是 CombinedRing 且存在自定义名则覆盖
+        [HarmonyPatch(typeof(Ring), nameof(Ring.DisplayName), MethodType.Getter)]
+        [HarmonyPostfix]
+        public static void Ring_DisplayName_Postfix(Ring __instance, ref string __result)
+        {
+            try
+            {
+                if (__instance is CombinedRing cr &&
+                    cr.modData != null &&
+                    cr.modData.TryGetValue("RecursiveRingFusion.CustomName", out var custom) &&
+                    !string.IsNullOrWhiteSpace(custom))
+                {
+                    __result = custom;
+                }
+            }
+            catch
+            {
+                // 安全失败：保持原值
+            }
         }
 
         // 处理戒指拆解的方法
@@ -479,10 +604,9 @@ namespace RecursiveRingFusion
                 }
 
                 // 直接添加到玩家背包
-                monitor.Log($"尝试添加 {baseRings.Count} 个戒指到背包", LogLevel.Info);
                 foreach (var ring in baseRings)
                 {
-                    monitor.Log($"添加戒指: {ring.Name} (ID: {ring.ParentSheetIndex})", LogLevel.Info);
+
                     
                     // 尝试多种方法添加到背包
                     bool addedToInventory = false;
@@ -499,19 +623,19 @@ namespace RecursiveRingFusion
                             {
                                 Game1.player.Items[i] = ring;
                                 addedToInventory = true;
-                                monitor.Log($"通过直接槽位分配成功添加戒指: {ring.Name} 到位置 {i}", LogLevel.Info);
+
                                 break;
                             }
                         }
                     }
                     else
                     {
-                        monitor.Log($"通过标准方法成功添加戒指到背包: {ring.Name}", LogLevel.Info);
+
                     }
                     
                     if (!addedToInventory)
                     {
-                        monitor.Log($"背包已满，将戒指掉落到地面: {ring.Name}", LogLevel.Info);
+
                         // 如果背包满了，掉落到地面
                         Game1.createItemDebris(ring, Game1.player.getStandingPosition(), Game1.player.FacingDirection, Game1.player.currentLocation);
                     }
@@ -527,9 +651,9 @@ namespace RecursiveRingFusion
 
                 return false; // 阻止原始点击处理
             }
-            catch (Exception ex)
+            catch (Exception)
             {
-                monitor.Log($"Ring disassembly error: {ex.Message}", LogLevel.Error);
+
                 Game1.showRedMessage("拆解失败");
                 return false;
             }
