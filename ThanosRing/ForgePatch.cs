@@ -105,13 +105,7 @@ namespace RecursiveRingFusion
 
 
 
-                // 检查是否是拆解操作（只有左侧有组合戒指，右侧为空）
-                if (leftItem is CombinedRing combinedRing && rightItem == null)
-                {
-
-                    // 直接执行拆解并阻止原方法
-                    return HandleRingDisassembly(__instance, combinedRing, helper!.Reflection, monitor!);
-                }
+                
 
                 // 检查两个物品是否都是戒指，如果不是则允许正常处理
                 if (leftItem is not Ring left_ring || rightItem is not Ring right_ring)
@@ -194,93 +188,11 @@ namespace RecursiveRingFusion
         [HarmonyPostfix]
         public static void Draw_UnforgeButton_Postfix(ForgeMenu __instance, SpriteBatch b)
         {
-            try
-            {
-                // 顶部空白区域居中显示提示文本
-                int padding = 16;
-                int maxWidth = 360;
-                int x = __instance.xPositionOnScreen + (__instance.width - maxWidth) / 2;
-                int y = __instance.yPositionOnScreen + padding;
-
-                // 提示文本
-                string hint = "将组合戒指放入左侧，按C键拆解";
-
-                // 绘制一个浅色背景框以提升可读性（可选）
-                var textSize = Game1.dialogueFont.MeasureString(hint);
-                int boxW = Math.Min(maxWidth, (int)textSize.X + 24);
-                int boxH = (int)textSize.Y + 20;
-
-                IClickableMenu.drawTextureBox(
-                    b,
-                    Game1.menuTexture,
-                    new Rectangle(0, 256, 60, 60),
-                    x,
-                    y,
-                    boxW,
-                    boxH,
-                    Color.White * 0.85f,
-                    1f,
-                    drawShadow: false
-                );
-
-                // 文本位置
-                var textPos = new Vector2(
-                    x + (boxW - textSize.X) / 2f,
-                    y + (boxH - textSize.Y) / 2f + 2f
-                );
-
-                Utility.drawTextWithShadow(b, hint, Game1.dialogueFont, textPos, Color.LightYellow);
-
-                // 不再绘制按钮，也不响应点击
-                s_unforgeButtonArea = Rectangle.Empty;
-            }
-            catch
-            {
-                s_unforgeButtonArea = Rectangle.Empty;
-            }
+            // 不绘制任何内容
+            s_unforgeButtonArea = Rectangle.Empty;
         }
 
-        // 键盘输入：按 C 键触发拆解
-        [HarmonyPatch(typeof(ForgeMenu), "receiveKeyPress")]
-        [HarmonyPrefix]
-        public static bool ReceiveKeyPress_Prefix(ForgeMenu __instance, Keys key)
-        {
-            var helper = ModEntry.ModHelper;
-            if (helper is null) return true;
-            try
-            {
-                if (key == Keys.C)
-                {
-                    var leftSpot = helper.Reflection.GetField<ClickableTextureComponent>(__instance, "leftIngredientSpot").GetValue();
-                    var rightSpot = helper.Reflection.GetField<ClickableTextureComponent>(__instance, "rightIngredientSpot").GetValue();
 
-                    var leftItem = leftSpot?.item;
-                    var rightItem = rightSpot?.item;
-
-                    if (leftItem is CombinedRing combined && rightItem == null)
-                    {
-                        // 标记拆解，并直接调用 CraftItem(forReal: true)
-                        shouldDisassemble = true;
-
-                        var craftMethod = helper.Reflection.GetMethod(__instance, "CraftItem");
-                        craftMethod.Invoke(leftItem, rightItem, true);
-
-                        return false; // 拦截原输入处理
-                    }
-                    else
-                    {
-                        Game1.showRedMessage("左槽需为组合戒指且右槽为空，才能拆解");
-                        return false; // 消耗按键事件
-                    }
-                }
-            }
-            catch
-            {
-                // 失败时不影响原流程
-            }
-
-            return true;
-        }
 
         // 我们依然需要这个补丁来让UI允许我们自由放置戒指
         // 使用Harmony补丁拦截锻造菜单的合成验证方法
@@ -293,12 +205,7 @@ namespace RecursiveRingFusion
             var helper = ModEntry.ModHelper;
             var monitor = ModEntry.ModMonitor;
 
-            // 检查是否是拆解操作（只有左侧有组合戒指，右侧为空）
-            if (left_item is CombinedRing && right_item == null)
-            {
-                __result = true; // 允许拆解操作
-                return;
-            }
+
 
             // 仅当左右都是戒指时才介入；否则不改动 __result
             if (left_item is Ring leftRing && right_item is Ring rightRing)
@@ -351,116 +258,7 @@ namespace RecursiveRingFusion
             }
         }
 
-        // 添加一个静态变量来跟踪是否应该执行拆解
-        private static bool shouldDisassemble = false;
-        
-        // 拦截锻造结果生成，处理拆解操作
-        [HarmonyPatch(typeof(ForgeMenu), "CraftItem")]
-        [HarmonyPrefix]
-        public static bool CraftItem_Prefix(ForgeMenu __instance, Item left_item, Item right_item, bool forReal, ref Item __result)
-        {
-            var helper = ModEntry.ModHelper;
-            var monitor = ModEntry.ModMonitor;
-            
-            if (helper is null || monitor is null) return true;
 
-            try
-            {
-                // 只有在明确标记为拆解操作时才执行拆解
-                if (left_item is CombinedRing combinedRing && right_item == null && forReal && shouldDisassemble)
-                {
-
-                    
-                    // 重置拆解标记
-                    shouldDisassemble = false;
-                    
-                    // 清空左侧槽位，避免重复拆解
-                    var leftSpot = helper.Reflection.GetField<ClickableTextureComponent>(__instance, "leftIngredientSpot").GetValue();
-                    if (leftSpot != null)
-                    {
-                        leftSpot.item = null;
-                    }
-                    
-                    // 获取组合戒指中的所有基础戒指
-                    var subRings = helper.Reflection.GetField<Netcode.NetList<Ring, Netcode.NetRef<Ring>>>(combinedRing, "combinedRings").GetValue();
-                    if (subRings == null || subRings.Count == 0)
-                    {
-                        Game1.showRedMessage("此戒指无法拆解");
-                        __result = null!;
-                        return false;
-                    }
-
-
-
-                    // 创建基础戒指的副本列表
-                    var baseRings = new List<Ring>();
-                    foreach (var ring in subRings)
-                    {
-                        var newRing = (Ring)ring.getOne();
-                        baseRings.Add(newRing);
-
-                    }
-
-                    // 将第一个戒指放回左侧槽位，提升可用性
-                    if (baseRings.Count > 0 && leftSpot != null)
-                    {
-                        leftSpot.item = baseRings[0];
-                        baseRings.RemoveAt(0);
-                    }
-
-                    // 将戒指添加到玩家背包
-                    int addedCount = 0;
-                    foreach (var ring in baseRings)
-                    {
-                        bool addedToInventory = Game1.player.addItemToInventoryBool(ring);
-                        
-                        if (!addedToInventory)
-                        {
-                            // 直接查找空槽位
-                            for (int i = 0; i < Game1.player.Items.Count; i++)
-                            {
-                                if (Game1.player.Items[i] == null)
-                                {
-                                    Game1.player.Items[i] = ring;
-                                    addedToInventory = true;
-
-                                    break;
-                                }
-                            }
-                        }
-                        else
-                        {
-
-                        }
-                        
-                        if (addedToInventory)
-                        {
-                            addedCount++;
-                        }
-                        else
-                        {
-
-                            Game1.createItemDebris(ring, Game1.player.getStandingPosition(), Game1.player.FacingDirection, Game1.player.currentLocation);
-                            addedCount++;
-                        }
-                    }
-
-                    // 显示成功消息
-                    Game1.showGlobalMessage($"戒指已拆解为 {addedCount} 个基础戒指");
-                    Game1.playSound("hammer");
-
-                    // 返回null表示没有合成结果（因为是拆解操作）
-                    __result = null!;
-                    return false; // 阻止原始方法执行
-                }
-            }
-            catch (Exception)
-            {
-
-            }
-
-            return true; // 允许正常的合成操作
-        }
 
         // 在锻造结果生成后重命名合成戒指
         [HarmonyPatch(typeof(ForgeMenu), "CraftItem")]
@@ -567,96 +365,6 @@ namespace RecursiveRingFusion
             }
         }
 
-        // 处理戒指拆解的方法
-        private static bool HandleRingDisassembly(ForgeMenu forgeMenu, CombinedRing combinedRing, IReflectionHelper helper, IMonitor monitor)
-        {
-            try
-            {
-                // 获取组合戒指中的所有基础戒指
-                var subRings = helper.GetField<Netcode.NetList<Ring, Netcode.NetRef<Ring>>>(combinedRing, "combinedRings").GetValue();
-                if (subRings == null || subRings.Count == 0)
-                {
-                    Game1.showRedMessage("此戒指无法拆解");
-                    return false;
-                }
 
-                // 创建基础戒指的副本列表
-                var baseRings = new List<Ring>();
-                foreach (var ring in subRings)
-                {
-                    // 创建戒指的副本，使用getOne()方法确保正确复制
-                    var newRing = (Ring)ring.getOne();
-                    baseRings.Add(newRing);
-                }
-
-                // 清空左侧槽位
-                var leftSpot = helper.GetField<ClickableTextureComponent>(forgeMenu, "leftIngredientSpot").GetValue();
-                if (leftSpot != null)
-                {
-                    leftSpot.item = null;
-                }
-
-                // 将第一个戒指放回左侧槽位
-                if (baseRings.Count > 0 && leftSpot != null)
-                {
-                    leftSpot.item = baseRings[0];
-                    baseRings.RemoveAt(0);
-                }
-
-                // 直接添加到玩家背包
-                foreach (var ring in baseRings)
-                {
-
-                    
-                    // 尝试多种方法添加到背包
-                    bool addedToInventory = false;
-                    
-                    // 方法1: 使用标准方法
-                    addedToInventory = Game1.player.addItemToInventoryBool(ring);
-                    
-                    if (!addedToInventory)
-                    {
-                        // 方法2: 直接查找空槽位
-                        for (int i = 0; i < Game1.player.Items.Count; i++)
-                        {
-                            if (Game1.player.Items[i] == null)
-                            {
-                                Game1.player.Items[i] = ring;
-                                addedToInventory = true;
-
-                                break;
-                            }
-                        }
-                    }
-                    else
-                    {
-
-                    }
-                    
-                    if (!addedToInventory)
-                    {
-
-                        // 如果背包满了，掉落到地面
-                        Game1.createItemDebris(ring, Game1.player.getStandingPosition(), Game1.player.FacingDirection, Game1.player.currentLocation);
-                    }
-                }
-                
-                // 背包操作完成
-
-                // 显示成功消息
-                Game1.showGlobalMessage($"戒指已拆解为 {subRings.Count} 个基础戒指");
-                
-                // 播放拆解音效
-                Game1.playSound("hammer");
-
-                return false; // 阻止原始点击处理
-            }
-            catch (Exception)
-            {
-
-                Game1.showRedMessage("拆解失败");
-                return false;
-            }
-        }
     }
 }

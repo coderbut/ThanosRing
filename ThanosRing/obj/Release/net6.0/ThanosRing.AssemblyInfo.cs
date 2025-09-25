@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("ThanosRing")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Release")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+dbe469a558ed5ab2672f2e6bb010b33df0942463")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+6a346b2f48d4cd13dcf98dfc4dbfcff03a674160")]
 [assembly: System.Reflection.AssemblyProductAttribute("ThanosRing")]
 [assembly: System.Reflection.AssemblyTitleAttribute("ThanosRing")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
