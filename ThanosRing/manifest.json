@@ -1,7 +1,7 @@
 {
   "Name": "Thanos Ring",
   "Author": "Mancang",
-  "Version": "1.0.0",
+  "Version": "1.0.3",
   "Description": "Allows already combined rings to be fused again.",
   "UniqueID": "Mancang.ThanosRing",
   "EntryDll": "ThanosRing.dll",
